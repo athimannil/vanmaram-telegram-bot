@@ -26,13 +26,13 @@ export const handleText = async (
       word = text.trim(),
       meaning = [],
       source = "https://www.vanmaram.com/",
-    } = await getMeaning(escapeMarkdownV2(text.trim()));
+    } = await getMeaning(text.trim());
 
     const meaningText = meaning
-      .map((item, index) => `${index + 1}\\. ${item}`)
+      .map((item, index) => `${index + 1}\\. ${escapeMarkdownV2(item)}`)
       .join("\n");
 
-    await ctx.reply(`📚 *${word}*\n\n${meaningText}`, {
+    await ctx.reply(`📚 *${escapeMarkdownV2(word)}*\n\n${meaningText}`, {
       parse_mode: "MarkdownV2",
       reply_markup: {
         inline_keyboard: [

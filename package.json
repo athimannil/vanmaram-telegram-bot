@@ -7,7 +7,7 @@
     "start": "nodemon --watch src --exec ts-node src/bot.ts",
     "build": "tsc",
     "serve": "node dist/bot.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test -r ts-node/register src/utils/language.test.ts"
   },
   "repository": {
     "type": "git",
