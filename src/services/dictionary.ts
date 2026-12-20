@@ -1,4 +1,5 @@
 import axios from "axios";
+import { wordLanguage } from "../utils/language";
 
 export interface DictionaryResponse {
   word: string;
@@ -7,10 +8,9 @@ export interface DictionaryResponse {
 }
 
 export const getMeaning = async (word: string): Promise<DictionaryResponse> => {
-  const isEnglish = /^[a-zA-Z0-9\s]+$/.test(word);
-  const url = `${process.env.API_URL}/meaning/${
-    isEnglish ? "english" : "malayalam"
-  }/${encodeURIComponent(word)}`;
+  const url = `${process.env.API_URL}/meaning/${wordLanguage(
+    word
+  )}/${encodeURIComponent(word)}`;
 
   try {
     const response = await axios.get<DictionaryResponse>(url);
