@@ -8,7 +8,7 @@
     "build": "tsc",
     "serve": "node dist/bot.js",
     "test": "npm run test:unit && npm run test:worker",
-    "test:unit": "node --test -r ts-node/register src/utils/language.test.ts",
+    "test:unit": "node --test -r ts-node/register src/utils/language.test.ts src/utils/meanings.test.ts",
     "test:worker": "wrangler deploy --dry-run --outdir dist-worker && node --test test/worker.test.mjs",
     "deploy": "wrangler deploy --secrets-file .env.production",
     "set-webhook": "node --env-file=.env.production scripts/set-webhook.mjs"

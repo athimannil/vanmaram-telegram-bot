@@ -2,6 +2,9 @@ import { Context } from "telegraf";
 import { InlineQueryResult } from "telegraf/typings/core/types/typegram";
 import { getMeaning } from "../services/dictionary";
 import { escapeMarkdownV2 } from "../utils/markdown";
+import { MAX_MEANINGS } from "../utils/meanings";
+import { meaningMessage, siteButton, UNAVAILABLE_MESSAGE } from "./lookup";
+import { logError } from "../utils/log";
 
 export const handleInlineQuery = async (ctx: Context) => {
   const query = ctx.inlineQuery?.query?.trim();
@@ -22,48 +25,30 @@ export const handleInlineQuery = async (ctx: Context) => {
     ]);
   }
 
+  let result;
   try {
-    const {
-      word = query,
-      meaning = [],
-      source = "https://www.vanmaram.com/",
-    } = await getMeaning(query);
-    const meaningText = meaning
-      .map((item, index) => `${index + 1}\\. ${escapeMarkdownV2(item)}`)
-      .join("\n");
-
-    const results: InlineQueryResult[] = [
-      {
-        type: "article",
-        id: `meaning_${query}`,
-        title: `📚 ${word} meaning`,
-        description: meaning.slice().join(", "),
-        input_message_content: {
-          parse_mode: "MarkdownV2",
-          message_text: `📚 *${escapeMarkdownV2(word)}*\n\n${meaningText}\n\n`,
-        },
-        reply_markup: {
-          inline_keyboard: [
-            [
-              {
-                text: "🌐 വൻമരം സന്ദർശിക്കുക",
-                url: source,
-              },
-            ],
-          ],
-        },
-      },
-    ];
-
-    return ctx.answerInlineQuery(results, {
-      cache_time: 300, // Cache for 5 minutes
-      is_personal: false,
-    });
+    result = await getMeaning(query);
   } catch (error) {
+    logError("Dictionary not available", error);
+    return ctx.answerInlineQuery(
+      [
+        {
+          type: "article",
+          id: "unavailable",
+          title: "⚠️ Dictionary not available",
+          description: "Please try again later",
+          input_message_content: { message_text: UNAVAILABLE_MESSAGE },
+        },
+      ],
+      { cache_time: 0 }
+    );
+  }
+
+  if (!result) {
     return ctx.answerInlineQuery([
       {
         type: "article",
-        id: "error",
+        id: "not_found",
         title: `❌ "${query}" not found`,
         description: "Word not found in dictionary",
         input_message_content: {
@@ -75,4 +60,28 @@ export const handleInlineQuery = async (ctx: Context) => {
       },
     ]);
   }
+
+  const { word = query, meaning, source } = result;
+  const results: InlineQueryResult[] = [
+    {
+      type: "article",
+      // Not the word itself: Telegram refuses ids longer than 64 bytes, which
+      // is only about 18 Malayalam letters.
+      id: "meaning",
+      title: `📚 ${word} meaning`,
+      description: meaning.slice(0, MAX_MEANINGS).join(", "),
+      input_message_content: {
+        parse_mode: "MarkdownV2",
+        message_text: meaningMessage(word, meaning),
+      },
+      reply_markup: {
+        inline_keyboard: [[siteButton(source, meaning.length)]],
+      },
+    },
+  ];
+
+  return ctx.answerInlineQuery(results, {
+    cache_time: 300, // Cache for 5 minutes
+    is_personal: false,
+  });
 };
