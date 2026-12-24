@@ -1,5 +1,5 @@
 import { Telegraf } from "telegraf";
-import { handleText } from "./handlers/textHandler";
+import { askForWord, handleText, meaningCommand } from "./handlers/textHandler";
 import { replyWithMeaning, WORD_BUTTON } from "./handlers/lookup";
 import { handleInlineQuery } from "./handlers/inlineHandler";
 import { startCommand, helpCommand, aboutCommand } from "./commands";
@@ -21,6 +21,8 @@ export const createBot = (token: string) => {
   bot.start(startCommand);
   bot.help(helpCommand);
   bot.command("about", aboutCommand);
+  bot.command("meaning", meaningCommand);
+  bot.hears(/^\//, askForWord);
 
   // Handle callback queries for inline buttons
   bot.on("callback_query", async (ctx, next) => {
@@ -44,6 +46,21 @@ export const createBot = (token: string) => {
 
   // Handle text messages
   bot.on("text", handleText);
+
+  // Everything else a user can send
+  bot.on(
+    [
+      "photo",
+      "sticker",
+      "voice",
+      "audio",
+      "video",
+      "video_note",
+      "animation",
+      "document",
+    ],
+    askForWord
+  );
 
   return bot;
 };

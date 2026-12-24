@@ -1,10 +1,25 @@
 import { Context } from "telegraf";
 import { InlineQueryResult } from "telegraf/typings/core/types/typegram";
-import { getMeaning } from "../services/dictionary";
+import {
+  DictionaryResponse,
+  getMeaning,
+  getSuggestions,
+} from "../services/dictionary";
 import { escapeMarkdownV2 } from "../utils/markdown";
 import { MAX_MEANINGS } from "../utils/meanings";
 import { meaningMessage, siteButton, UNAVAILABLE_MESSAGE } from "./lookup";
 import { logError } from "../utils/log";
+
+const MAX_CLOSE_WORDS = 3;
+
+/** Meanings of words close to one that was not found, or still being typed. */
+const closeMeanings = async (query: string): Promise<DictionaryResponse[]> => {
+  const words = (await getSuggestions(query)).slice(0, MAX_CLOSE_WORDS);
+  const results = await Promise.all(
+    words.map((word) => getMeaning(word).catch(() => null))
+  );
+  return results.filter((result) => result !== null);
+};
 
 export const handleInlineQuery = async (ctx: Context) => {
   const query = ctx.inlineQuery?.query?.trim();
@@ -44,7 +59,9 @@ export const handleInlineQuery = async (ctx: Context) => {
     );
   }
 
-  if (!result) {
+  const found = result ? [result] : await closeMeanings(query);
+
+  if (found.length === 0) {
     return ctx.answerInlineQuery([
       {
         type: "article",
@@ -61,13 +78,12 @@ export const handleInlineQuery = async (ctx: Context) => {
     ]);
   }
 
-  const { word = query, meaning, source } = result;
-  const results: InlineQueryResult[] = [
-    {
+  const results: InlineQueryResult[] = found.map(
+    ({ word, meaning, source }, index) => ({
       type: "article",
       // Not the word itself: Telegram refuses ids longer than 64 bytes, which
       // is only about 18 Malayalam letters.
-      id: "meaning",
+      id: `meaning_${index}`,
       title: `📚 ${word} meaning`,
       description: meaning.slice(0, MAX_MEANINGS).join(", "),
       input_message_content: {
@@ -77,8 +93,8 @@ export const handleInlineQuery = async (ctx: Context) => {
       reply_markup: {
         inline_keyboard: [[siteButton(source, meaning.length)]],
       },
-    },
-  ];
+    })
+  );
 
   return ctx.answerInlineQuery(results, {
     cache_time: 300, // Cache for 5 minutes

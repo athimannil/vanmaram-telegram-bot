@@ -1,5 +1,4 @@
 import { Context } from "telegraf";
-import { escapeMarkdownV2 } from "../utils/markdown";
 
 export const aboutCommand = (ctx: Context) => {
   const aboutMessage = `
@@ -26,7 +25,6 @@ Built with ❤️ using TypeScript and Telegraf\\.js
 • Bot: [@vanmarambot](https://t.me/vanmarambot)
 
 📈 *Version:* 1\\.0\\.0
-🔄 *Last Updated:* ${escapeMarkdownV2(new Date().toLocaleDateString())}
   `;
 
   return ctx.reply(aboutMessage, {
