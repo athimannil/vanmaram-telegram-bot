@@ -1,33 +1,9 @@
-import { Telegraf } from "telegraf";
 import dotenv from "dotenv";
-import { handleText } from "./handlers/textHandler";
-import { handleInlineQuery } from "./handlers/inlineHandler";
-import { startCommand, helpCommand, aboutCommand } from "./commands";
+import { createBot } from "./createBot";
 
 dotenv.config();
 
-const bot = new Telegraf(process.env.BOT_TOKEN || "");
-
-bot.catch((err, ctx) => {
-  console.error("❌ Bot error:", err);
-  ctx.reply("Sorry, something went wrong. Please try again.");
-});
-
-// Register all commands
-bot.start(startCommand);
-bot.help(helpCommand);
-bot.command("about", aboutCommand);
-
-// Handle callback queries for inline buttons
-bot.action("help", helpCommand);
-bot.action("start", startCommand);
-bot.action("about", aboutCommand);
-
-// Handle inline queries
-bot.on("inline_query", handleInlineQuery);
-
-// Handle text messages
-bot.on("text", handleText);
+const bot = createBot(process.env.BOT_TOKEN || "");
 
 // Graceful shutdown
 process.once("SIGINT", () => {

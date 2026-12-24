@@ -7,7 +7,11 @@
     "start": "nodemon --watch src --exec ts-node src/bot.ts",
     "build": "tsc",
     "serve": "node dist/bot.js",
-    "test": "node --test -r ts-node/register src/utils/language.test.ts"
+    "test": "npm run test:unit && npm run test:worker",
+    "test:unit": "node --test -r ts-node/register src/utils/language.test.ts",
+    "test:worker": "wrangler deploy --dry-run --outdir dist-worker && node --test test/worker.test.mjs",
+    "deploy": "wrangler deploy --secrets-file .env.production",
+    "set-webhook": "node --env-file=.env.production scripts/set-webhook.mjs"
   },
   "repository": {
     "type": "git",
@@ -28,8 +32,10 @@
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
+    "miniflare": "^5.20261217.1",
     "nodemon": "^3.1.10",
     "ts-node": "^10.9.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
   }
 }
