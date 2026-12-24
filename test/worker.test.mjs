@@ -36,7 +36,10 @@ const mf = new Miniflare(convertV4MiniflareOptions({
       calls.push({ method: "suggestions", q });
       return Response.json({
         suggestions:
-          q === "hous" ? ["house", "housing", "സ്‌നേഹം", "സ്നേഹം", LONG_WORD] : [],
+          {
+            hous: ["house", "housing", "സ്‌നേഹം", "സ്നേഹം", LONG_WORD],
+            lov: ["love", "lover"],
+          }[q] ?? [],
       });
     }
     calls.push({ method: "dictionary", path });
@@ -162,6 +165,56 @@ test("a long inline search stays within Telegram's id limit", async () => {
   const [result] = sent("answerInlineQuery")[0].body.results;
   assert.ok(Buffer.byteLength(result.id) <= 64);
   assert.match(result.input_message_content.message_text, /long/);
+});
+
+const textFor = async (text) => {
+  await send(message(text));
+  return sent("sendMessage")[0]?.body;
+};
+
+test("punctuation around a word is ignored", async () => {
+  assert.match((await textFor("love?")).text, /ഇഷ്ടം/);
+});
+
+test("a sentence gets its main words as buttons", async () => {
+  const { reply_markup } = await textFor("what is love");
+  assert.deepEqual(
+    reply_markup.inline_keyboard.flat().map((button) => button.callback_data),
+    ["w:what", "w:love", undefined]
+  );
+});
+
+test("/meaning looks a word up, also in a group", async () => {
+  const update = message("/meaning@vanmarambot love");
+  update.message.entities[0].length = "/meaning@vanmarambot".length;
+  update.message.chat = { id: -5, type: "group", title: "Friends" };
+  await send(update);
+  assert.match(sent("sendMessage")[0].body.text, /ഇഷ്ടം/);
+});
+
+test("an unknown command is not looked up", async () => {
+  assert.match((await textFor("/hello")).text, /type a word/);
+  assert.equal(sent("dictionary").length, 0);
+});
+
+test("a photo is answered in a private chat, not in a group", async () => {
+  const { message: base } = message("");
+  const photo = { ...base, text: undefined, entities: undefined, photo: [] };
+  await send({ message: photo });
+  assert.equal(sent("sendMessage").length, 1);
+  await send({
+    message: { ...photo, chat: { id: -5, type: "group", title: "Friends" } },
+  });
+  assert.equal(sent("sendMessage").length, 1);
+});
+
+test("/about shows no date", async () => {
+  assert.doesNotMatch((await textFor("/about")).text, /Updated/);
+});
+
+test("inline search offers close words", async () => {
+  await send({ inline_query: { id: "1", from, query: "lov", offset: "" } });
+  assert.match(sent("answerInlineQuery")[0].body.results[0].title, /love/);
 });
 
 for (const command of ["start", "help", "about"]) {

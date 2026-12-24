@@ -2,6 +2,7 @@ import { Context } from "telegraf";
 import { getMeaning, getSuggestions } from "../services/dictionary";
 import { escapeMarkdownV2 } from "../utils/markdown";
 import { MAX_MEANINGS } from "../utils/meanings";
+import { mainWords } from "../utils/text";
 import { logError } from "../utils/log";
 
 const SITE = "https://www.vanmaram.com/";
@@ -29,7 +30,7 @@ export const siteButton = (url: string = SITE, total: number = 0) => ({
   url,
 });
 
-const suggestionButtons = (suggestions: string[]) => {
+const wordButtons = (suggestions: string[]) => {
   const buttons = suggestions
     .map((word) => ({ text: word, callback_data: `${WORD_BUTTON}${word}` }))
     .filter(
@@ -62,14 +63,17 @@ export const replyWithMeaning = async (ctx: Context, word: string) => {
     });
   }
 
-  const rows = suggestionButtons(await getSuggestions(word));
-  const didYouMean =
-    rows.length > 0 ? "\n\n💡 ഇതാണോ ഉദ്ദേശിച്ചത്? Did you mean:" : "";
+  let rows = wordButtons(await getSuggestions(word));
+  let hint = "\n\n💡 ഇതാണോ ഉദ്ദേശിച്ചത്? Did you mean:";
+  if (rows.length === 0 && /\s/.test(word)) {
+    rows = wordButtons(mainWords(word, MAX_SUGGESTIONS));
+    hint = "\n\n💡 ഓരോ വാക്കായി തിരയൂ\\. Try one word:";
+  }
 
   return ctx.reply(
     `❌ ക്ഷമിക്കണം നിങ്ങള്‍ 🔍 അന്വേഷിക്കുന്ന *${escapeMarkdownV2(
       word
-    )}* പദത്തിന്റെ അര്‍ഥം കണ്ടെത്താനായില്ല\\.${didYouMean}`,
+    )}* പദത്തിന്റെ അര്‍ഥം കണ്ടെത്താനായില്ല\\.${rows.length > 0 ? hint : ""}`,
     {
       parse_mode: "MarkdownV2",
       reply_markup: { inline_keyboard: [...rows, [siteButton()]] },

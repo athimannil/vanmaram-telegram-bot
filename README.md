@@ -20,7 +20,6 @@ A Telegram bot built with [Telegraf.js](https://telegraf.js.org) to provide fast
 - [Node.js](https://nodejs.org/)
 - [TypeScript](https://www.typescriptlang.org/)
 - [Telegraf.js](https://telegraf.js.org)
-- [Axios](https://axios-http.com/)
 - [Vanmaram API](https://vanmaram.com)
 
 ## 🛠 Installation

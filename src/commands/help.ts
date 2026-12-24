@@ -18,6 +18,9 @@ export const helpCommand = (ctx: Context) => {
 • Get instant results without opening the bot
 • Share meanings directly with friends
 
+👥 *In groups:*
+• Send \`/meaning love\`
+
 💡 *Examples:*
 • \`book\` → പുസ്തകം
 • \`വീട്\` → house, home
