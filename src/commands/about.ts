@@ -29,7 +29,7 @@ Built with ❤️ using TypeScript and Telegraf\\.js
 🔄 *Last Updated:* ${escapeMarkdownV2(new Date().toLocaleDateString())}
   `;
 
-  ctx.reply(aboutMessage, {
+  return ctx.reply(aboutMessage, {
     parse_mode: "MarkdownV2",
     reply_markup: {
       inline_keyboard: [

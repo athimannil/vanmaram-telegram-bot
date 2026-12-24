@@ -24,7 +24,7 @@ Just send me any word in English or Malayalam, and I'll provide its meaning\\!
 Ready to explore words\\? Send me a word to get started\\! 🚀
   `;
 
-  ctx.reply(welcomeMessage, {
+  return ctx.reply(welcomeMessage, {
     parse_mode: "MarkdownV2",
     reply_markup: {
       inline_keyboard: [

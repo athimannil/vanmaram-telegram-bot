@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vanmaram-telegram-bot",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": { "API_URL": "https://www.vanmaram.com/api" },
+  // Set from .env.production by "npm run deploy"; never written here.
+  "secrets": { "required": ["BOT_TOKEN", "WEBHOOK_SECRET"] }
+}

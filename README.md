@@ -36,9 +36,12 @@ npm install
 # Copy environment template
 cp .env.example .env
 
-# Edit .env with your bot token
-# BOT_TOKEN=your_telegram_bot_token_from_botfather
+# Edit .env with the token of a separate TEST bot from @BotFather
 ```
+
+Do not use the live bot's token on your computer: `npm start` switches off the
+live bot's connection to Cloudflare. If that happens, run `npm run set-webhook`
+again (see Deployment).
 
 ## 🚀 Usage
 
@@ -51,13 +54,38 @@ npm run build
 
 # Run production build
 npm run serve
+
+# Run all tests
+npm test
 ```
+
+## ☁️ Deployment (Cloudflare Workers)
+
+The live bot runs as a Cloudflare Worker. Telegram calls it for each message.
+
+```bash
+# 1. Fill in the live bot's token and a random secret
+cp .env.production.example .env.production
+
+# 2. Sign in to Cloudflare (first time only)
+npx wrangler login
+
+# 3. Upload the bot. This prints its address (https://....workers.dev)
+npm run deploy
+
+# 4. Tell Telegram the address (first time, or if the address or secret changes)
+npm run set-webhook -- https://vanmaram-telegram-bot.<name>.workers.dev
+```
+
+After later code changes, only step 3 is needed.
 
 ## 📁 Project Structure
 
 ```
 src/
-├── bot.ts              # Main bot entry point
+├── createBot.ts        # The bot itself: commands and handlers
+├── bot.ts              # Starts it on your computer (polling)
+├── worker.ts           # Starts it on Cloudflare (webhook)
 ├── commands/           # Bot commands (/start, /help)
 ├── handlers/           # Message handlers
 ├── services/           # External API services

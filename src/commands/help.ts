@@ -36,7 +36,7 @@ Make sure to send single words for best results\\!
 Happy learning\\! 📚✨
   `;
 
-  ctx.reply(helpMessage, {
+  return ctx.reply(helpMessage, {
     parse_mode: "MarkdownV2",
     reply_markup: {
       inline_keyboard: [
