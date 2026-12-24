@@ -1,51 +1,32 @@
 import { Context } from "telegraf";
 
 export const aboutCommand = (ctx: Context) => {
-  const aboutMessage = `
-🤖 *About Vanmaram Dictionary Bot*
+  const aboutMessage = `🌳 *വൻമരം · Vanmaram*
+A free English\\-Malayalam dictionary\\.
 
-📚 *What is Vanmaram?*
-Vanmaram is a comprehensive online Malayalam\\-English dictionary that helps bridge language gaps\\.
+🔍 Send any English or Malayalam word to get its meaning\\.
+💬 In any other chat, type \`@vanmarambot love\`\\.
+🔒 The bot does not save the words you search\\.
 
-🎯 *Our Mission:*
-To make Malayalam language learning and translation accessible to everyone worldwide\\.
-
-⚡ *Bot Features:*
-• Instant word translations
-• Bidirectional support \\(Malayalam ↔ English\\)
-• Smart language detection
-• Multiple meanings per word
-• Direct website integration
-
-👨‍💻 *Developer:*
-Built with ❤️ using TypeScript and Telegraf\\.js
-
-🌐 *Links:*
-• Website: [vanmaram\\.com](https://www.vanmaram.com/)
-• Bot: [@vanmarambot](https://t.me/vanmarambot)
-
-📈 *Version:* 1\\.0\\.0
-  `;
+Made by Athimannil`;
 
   return ctx.reply(aboutMessage, {
     parse_mode: "MarkdownV2",
     reply_markup: {
       inline_keyboard: [
         [
+          { text: "🌐 Website", url: "https://www.vanmaram.com/" },
           {
-            text: "🌐 Visit Vanmaram",
-            url: "https://www.vanmaram.com/",
-          },
-          {
-            text: "📖 Help",
-            callback_data: "help",
+            text: "🧩 Browser extension",
+            url: "https://chromewebstore.google.com/detail/malayalam-dictionary/kbliaiapfnladddeljohhbgghelbdlbl",
           },
         ],
         [
           {
-            text: "🔍 Start Searching",
-            callback_data: "start_search",
+            text: "🔒 Privacy policy",
+            url: "https://www.vanmaram.com/privacy-policy",
           },
+          { text: "📖 Help", callback_data: "help" },
         ],
       ],
     },

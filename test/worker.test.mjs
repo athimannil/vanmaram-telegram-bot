@@ -208,8 +208,9 @@ test("a photo is answered in a private chat, not in a group", async () => {
   assert.equal(sent("sendMessage").length, 1);
 });
 
-test("/about shows no date", async () => {
-  assert.doesNotMatch((await textFor("/about")).text, /Updated/);
+test("/about has its four buttons", async () => {
+  const { reply_markup } = await textFor("/about");
+  assert.equal(reply_markup.inline_keyboard.flat().length, 4);
 });
 
 test("inline search offers close words", async () => {
