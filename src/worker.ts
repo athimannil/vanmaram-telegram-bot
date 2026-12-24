@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Telegraf } from "telegraf";
 import { createBot } from "./createBot";
+import { logError } from "./utils/log";
 
 interface Env {
   BOT_TOKEN: string;
@@ -45,7 +46,7 @@ export default {
     } catch (error) {
       // Answer 200 anyway: on an error Telegram would send the same message
       // again and again.
-      console.error("❌ Could not handle update:", error);
+      logError("Could not handle update", error);
     }
     return new Response("OK");
   },

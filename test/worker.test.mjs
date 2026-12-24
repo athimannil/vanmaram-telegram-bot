@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
 
 const calls = [];
+// 30 letters, 90 bytes
+const LONG_WORD = "മ".repeat(30);
 
 const mf = new Miniflare(convertV4MiniflareOptions({
   modules: true,
@@ -28,11 +30,27 @@ const mf = new Miniflare(convertV4MiniflareOptions({
           : true;
       return Response.json({ ok: true, result });
     }
-    calls.push({ method: "dictionary", path: decodeURIComponent(url.pathname) });
-    return url.pathname.endsWith("/love")
+    const path = decodeURIComponent(url.pathname);
+    if (path.endsWith("/suggestions")) {
+      const q = url.searchParams.get("q");
+      calls.push({ method: "suggestions", q });
+      return Response.json({
+        suggestions:
+          q === "hous" ? ["house", "housing", "സ്‌നേഹം", "സ്നേഹം", LONG_WORD] : [],
+      });
+    }
+    calls.push({ method: "dictionary", path });
+    const word = path.split("/").pop();
+    if (word === "down") return new Response("Bad gateway", { status: 502 });
+    const meaning = {
+      love: ["സ്‌നേഹം", "സ്നേഹം", "ഇഷ്ടം"],
+      many: Array.from({ length: 28 }, (_, index) => `meaning ${index + 1}`),
+      [LONG_WORD]: ["long"],
+    }[word];
+    return meaning
       ? Response.json({
-          word: "love",
-          meaning: ["സ്നേഹം"],
+          word,
+          meaning,
           source: "https://www.vanmaram.com/malayalam/meaning/love",
         })
       : Response.json({ error: "Not found" }, { status: 404 });
@@ -75,7 +93,7 @@ test("requests without Telegram's secret are refused", async () => {
 test("a word gets its meaning", async () => {
   assert.equal((await send(message("love"))).status, 200);
   assert.equal(sent("dictionary")[0].path, "/api/meaning/english/love");
-  assert.match(sent("sendMessage")[0].body.text, /സ്നേഹം/);
+  assert.match(sent("sendMessage")[0].body.text, /ഇഷ്ടം/);
 });
 
 test("a Malayalam word is looked up as Malayalam", async () => {
@@ -86,6 +104,64 @@ test("a Malayalam word is looked up as Malayalam", async () => {
 test("an unknown word gets the not-found reply", async () => {
   assert.equal((await send(message("zzzqq"))).status, 200);
   assert.match(sent("sendMessage")[0].body.text, /ക്ഷമിക്കണം/);
+});
+
+test("meanings that look the same are shown once", async () => {
+  await send(message("love"));
+  const { text } = sent("sendMessage")[0].body;
+  assert.match(text, /2\\. ഇഷ്ടം$/);
+});
+
+test("only 10 meanings are shown, with a button to all of them", async () => {
+  await send(message("many"));
+  const { text, reply_markup } = sent("sendMessage")[0].body;
+  assert.match(text.replaceAll("\\", ""), /10\. meaning 10$/);
+  assert.match(JSON.stringify(reply_markup), /\(28\)/);
+});
+
+test("when the website is down, the word is not called missing", async () => {
+  assert.equal((await send(message("down"))).status, 200);
+  assert.match(sent("sendMessage")[0].body.text, /try again later/);
+  await send({ inline_query: { id: "1", from, query: "down", offset: "" } });
+  const { results, cache_time } = sent("answerInlineQuery")[0].body;
+  assert.equal(JSON.parse(JSON.stringify(results))[0].id, "unavailable");
+  assert.equal(cache_time, 0);
+});
+
+const press = (data) =>
+  send({
+    callback_query: { id: "1", from, chat_instance: "1", data, ...message("x") },
+  });
+
+test("a misspelled word gets buttons with close words", async () => {
+  await send(message("housse"));
+  assert.deepEqual(
+    sent("suggestions").map((call) => call.q),
+    ["housse", "houss", "hous"]
+  );
+  const { inline_keyboard } = sent("sendMessage")[0].body.reply_markup;
+  assert.deepEqual(
+    inline_keyboard.flat().map((button) => button.callback_data),
+    ["w:house", "w:housing", "w:സ്‌നേഹം", undefined]
+  );
+});
+
+test("pressing a suggested word shows its meaning", async () => {
+  await press("w:love");
+  assert.equal(sent("answerCallbackQuery").length, 1);
+  assert.match(sent("sendMessage")[0].body.text, /ഇഷ്ടം/);
+});
+
+test("the Start Searching button is answered", async () => {
+  await press("start_search");
+  assert.equal(sent("sendMessage").length, 1);
+});
+
+test("a long inline search stays within Telegram's id limit", async () => {
+  await send({ inline_query: { id: "1", from, query: LONG_WORD, offset: "" } });
+  const [result] = sent("answerInlineQuery")[0].body.results;
+  assert.ok(Buffer.byteLength(result.id) <= 64);
+  assert.match(result.input_message_content.message_text, /long/);
 });
 
 for (const command of ["start", "help", "about"]) {
@@ -106,7 +182,7 @@ test("inline search is answered", async () => {
   await send({ inline_query: { id: "1", from, query: "love", offset: "" } });
   assert.match(
     JSON.stringify(sent("answerInlineQuery")[0].body.results),
-    /സ്നേഹം/
+    /ഇഷ്ടം/
   );
 });
 
